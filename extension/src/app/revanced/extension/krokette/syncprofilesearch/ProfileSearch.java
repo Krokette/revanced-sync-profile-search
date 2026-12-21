@@ -6,6 +6,7 @@ import android.os.Handler;
 import android.os.Looper;
 
 import com.laurencedawson.reddit_sync.ui.activities.CasualActivity;
+import com.laurencedawson.reddit_sync.ui.fragment_dialogs.bottom.material_dialogs.base.AbstractSelectionDialogBottomSheet;
 
 import java.util.LinkedHashMap;
 import java.util.Locale;
@@ -34,6 +35,10 @@ import java.util.regex.Pattern;
  *
  * <p>Hooks (see the patch): {@link #onEmptyProfile} and {@link #onPostsLoaded} in Sync's PostsPresenterImpl (ya.h),
  * {@link #showSearch} at the start of LoadingViewHelper.f(int) (gb.g), which shows the screen's messages.
+ *
+ * <p>The search can also be asked for on any profile: {@link #addProfileItem} adds a row to the end of Sync's
+ * "Profile" sheet (ProfileSectionSelectionDialogBottomSheet, t9.l1: Overview, Comments, Submitted...), the one
+ * the profile's section chip opens, and {@link #onProfileItem} opens the search when that row is tapped.
  * Everything runs on the main thread, where Sync delivers its loaded posts and shows its messages.
  */
 @SuppressWarnings("unused")
@@ -53,6 +58,14 @@ public final class ProfileSearch {
     private static final int KARMA_USERS = 50;
     /** Post karma that the visible posts must leave unexplained before the hint shows. */
     static final int MIN_HIDDEN_KARMA = 500;
+
+    /** The row added to Sync's "Profile" sheet. */
+    static final String PROFILE_ITEM = "Search posts on Reddit";
+    /** drawable/outline_person_search_24, next to the outline icons of the sheet's other rows. */
+    static final int PROFILE_ITEM_ICON = 0x7f0805c7;
+
+    /** A Reddit user name, as the "Profile" sheet gets it from the profile's listing. */
+    private static final Pattern USER = Pattern.compile("^[A-Za-z0-9_-]{1,40}$");
 
     /** Sync's name for a profile tab: user###TAB###NAME, then ###null or nothing. Only Overview and Submitted. */
     private static final Pattern PROFILE = Pattern.compile(
@@ -89,6 +102,15 @@ public final class ProfileSearch {
      */
     static String query(String user) {
         return "u/" + user;
+    }
+
+    /** The search for a user name the "Profile" sheet was opened with, or null when it is not a user name. */
+    static String searchFor(String user) {
+        if (user == null) {
+            return null;
+        }
+        String name = user.trim();
+        return USER.matcher(name).matches() ? query(name) : null;
     }
 
     /**
@@ -201,13 +223,70 @@ public final class ProfileSearch {
             String text = hint
                     ? "u/" + user + "'s other posts may be hidden from this profile"
                     : context.getString(messageId);
-            helper.krokette_showSearch(text, hint ? HINT_MS : INDEFINITE,
+            Snackbars.show(helper, text, hint ? HINT_MS : INDEFINITE,
                     () -> CasualActivity.h1(context, query(user), null));
             return true;
         } catch (Throwable ignored) {
             // Sync's own message would say "This user has no posts" on a profile that has some: show nothing.
             return hint;
         }
+    }
+
+    /**
+     * Calls the method "Search hidden profile posts" adds to LoadingViewHelper. In its own class: with only "Search
+     * posts from profiles" applied, the method doesn't exist, and only this class (never loaded then) refers to it.
+     */
+    private static final class Snackbars {
+        static void show(gb.g helper, String text, int duration, gb.g.k action) {
+            helper.krokette_showSearch(text, duration, action);
+        }
+    }
+
+    /** The row the patch adds to the "Profile" sheet; its class tells it apart from Sync's rows. */
+    static final class SearchItem extends AbstractSelectionDialogBottomSheet.h {
+        /** Set on the first tap: a second tap while the sheet closes must not open a second search. */
+        boolean opened;
+
+        SearchItem() {
+            super(PROFILE_ITEM_ICON, PROFILE_ITEM);
+        }
+    }
+
+    /** At the end of the "Profile" sheet's list (t9.l1.A4): adds the search row after Sync's own rows. */
+    public static void addProfileItem(AbstractSelectionDialogBottomSheet sheet) {
+        try {
+            if (sheet != null && searchFor(sheet.Y3()) != null) {
+                sheet.t4(new SearchItem());
+            }
+        } catch (Throwable ignored) {
+            // The sheet keeps Sync's rows.
+        }
+    }
+
+    /**
+     * At the start of the "Profile" sheet's click handler (t9.l1.r0). True when the row is the patch's: the search
+     * opened (or the sheet had no usable user name), and the patch closes the sheet. False lets Sync switch the
+     * profile to the tapped section as usual.
+     */
+    public static boolean onProfileItem(AbstractSelectionDialogBottomSheet sheet, AbstractSelectionDialogBottomSheet.h item) {
+        if (!(item instanceof SearchItem)) {
+            return false;
+        }
+        SearchItem row = (SearchItem) item;
+        if (row.opened) {
+            return true;
+        }
+        row.opened = true;
+        try {
+            String search = searchFor(sheet.Y3());
+            Context context = sheet.I0();
+            if (search != null && context != null) {
+                CasualActivity.h1(context, search, null);
+            }
+        } catch (Throwable ignored) {
+            // Never let Sync treat the row as a section: it would build a listing out of its label.
+        }
+        return true;
     }
 
     /** The user's post karma from about.json, or as remembered from their Overview tab; -1 when unknown. */

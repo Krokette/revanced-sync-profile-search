@@ -93,7 +93,7 @@ d8 --release --min-api 26 --classpath "$CLI" --output "$OUT/rvp" $(find "$OUT/pa
 cat > "$OUT/MANIFEST.MF" << EOF
 Manifest-Version: 1.0
 Name: Sync profile search
-Description: Offers a search of author:<user> when a profile in Sync for Reddit v23.06.30-13:39 hides its posts
+Description: Searches all of Reddit for u/<user> from a profile in Sync for Reddit v23.06.30-13:39, which finds the posts a profile hides
 Version: $VERSION
 Source: https://github.com/Krokette/revanced-sync-profile-search
 Author: Krokette

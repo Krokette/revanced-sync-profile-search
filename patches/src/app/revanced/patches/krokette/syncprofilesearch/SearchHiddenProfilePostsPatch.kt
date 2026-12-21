@@ -5,12 +5,15 @@ import app.revanced.com.android.tools.smali.dexlib2.mutable.MutableMethod
 import app.revanced.com.android.tools.smali.dexlib2.mutable.MutableMethod.Companion.toMutable
 import app.revanced.patcher.extensions.ExternalLabel
 import app.revanced.patcher.extensions.addInstructions
+import app.revanced.patcher.extensions.addInstruction
 import app.revanced.patcher.extensions.addInstructionsWithLabels
+import app.revanced.patcher.extensions.replaceInstruction
 import app.revanced.patcher.patch.PatchException
 import app.revanced.patcher.patch.bytecodePatch
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
+import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -221,6 +224,87 @@ val searchHiddenProfilePostsPatch = bytecodePatch(
                 return-void
             """,
             ExternalLabel("sync", show.implementation!!.instructions.first()),
+        )
+    }
+}
+
+/** ProfileSectionSelectionDialogBottomSheet: the "Profile" sheet that a profile's section chip opens. */
+private const val PROFILE_SHEET = "Lt9/l1;"
+private const val SELECTION_SHEET =
+    "Lcom/laurencedawson/reddit_sync/ui/fragment_dialogs/bottom/material_dialogs/base/AbstractSelectionDialogBottomSheet;"
+private const val SELECTION_ITEM =
+    "Lcom/laurencedawson/reddit_sync/ui/fragment_dialogs/bottom/material_dialogs/base/AbstractSelectionDialogBottomSheet\$h;"
+private const val BOTTOM_SHEET = "Lcom/google/android/material/bottomsheet/BottomSheetDialogFragment;"
+/** drawable/outline_person_outline_24, the icon d7/d.t gives "Overview": the drawable ids are this version's. */
+private const val OVERVIEW_ICON = 0x7f0805c2
+
+@Suppress("unused")
+val searchFromProfilePatch = bytecodePatch(
+    name = "Search posts from profiles",
+    description = "Adds \"Search posts on Reddit\" to the Profile sheet of every profile (tap the section chip, " +
+        "Overview by default), which searches all of Reddit for the user's posts, even those hidden from their profile.",
+) {
+    compatibleWith(SYNC_PACKAGE(SYNC_VERSION))
+    extendWith(EXTENSION)
+
+    apply {
+        fun mutable(type: String) =
+            classDefs.getOrReplaceMutable(classDefs[type] ?: throw PatchException("$type not found"))
+        // Classes the patch only reads.
+        fun find(type: String) = classDefs[type] ?: throw PatchException("$type not found")
+        fun ClassDef.readMethod(name: String, signature: String): Method =
+            methods.firstOrNull { it.name == name && it.signature() == signature }
+                ?: throw PatchException("$type->$name$signature not found")
+
+        // What the extension calls in Sync.
+        find("Lcom/laurencedawson/reddit_sync/ui/activities/CasualActivity;").readMethod("h1", "($CONTEXT$STRING$STRING)V")
+        find("Landroidx/fragment/app/Fragment;").readMethod("I0", "()$CONTEXT")
+        find("Ls9/f;").readMethod("Y3", "()$STRING")
+        val selection = find(SELECTION_SHEET)
+        if (selection.superclass != "Ls9/f;") throw PatchException("$SELECTION_SHEET doesn't extend Ls9/f;")
+        selection.readMethod("t4", "($SELECTION_ITEM)$SELECTION_ITEM")
+        // The extension's row extends Sync's row class and calls its constructor.
+        val item = find(SELECTION_ITEM)
+        if (AccessFlags.FINAL.isSet(item.accessFlags)) throw PatchException("$SELECTION_ITEM is final")
+        if (!AccessFlags.PUBLIC.isSet(item.readMethod("<init>", "(I$STRING)V").accessFlags)) {
+            throw PatchException("$SELECTION_ITEM-><init> isn't public")
+        }
+        find(BOTTOM_SHEET).readMethod("x3", "()V")
+        if (OVERVIEW_ICON !in find("Ld7/d;").readMethod("t", "($STRING)I").literals()) {
+            throw PatchException("Ld7/d;->t: Overview icon not found")
+        }
+
+        val sheet = mutable(PROFILE_SHEET)
+        if (sheet.superclass != SELECTION_SHEET) throw PatchException("$PROFILE_SHEET isn't a selection sheet")
+        if ("Profile" !in sheet.method("getTitle", "()$STRING").references()) {
+            throw PatchException("$PROFILE_SHEET->getTitle: \"Profile\" not found")
+        }
+
+        // A4(): Sync adds its rows (Overview, Comments, Submitted, then Upvoted... on your own profile). Its only
+        // return-void ends both paths, through a branch label: replacing the instruction keeps the label on it, so
+        // the row is added on every profile, after Sync's rows.
+        val rows = sheet.method("A4", "()V")
+        requireReferences(rows, "Overview", "Submitted", "$SELECTION_SHEET->t4($SELECTION_ITEM)$SELECTION_ITEM")
+        val returns = rows.implementation!!.instructions.withIndex().filter { it.value.opcode == Opcode.RETURN_VOID }
+        if (returns.size != 1) throw PatchException("$PROFILE_SHEET->A4: expected one return-void, found ${returns.size}")
+        val end = returns.single().index
+        rows.replaceInstruction(end, "invoke-static { p0 }, $PROFILE_SEARCH->addProfileItem($SELECTION_SHEET)V")
+        rows.addInstruction(end + 1, "return-void")
+
+        // r0(item): a tapped row. The patch's row opens the search and closes the sheet, as Sync does after a section.
+        val click = sheet.method("r0", "($SELECTION_ITEM)V")
+        if (click.implementation!!.registerCount - 2 < 1) throw PatchException("$PROFILE_SHEET->r0: no free register")
+        requireReferences(click, "Ld7/d;->g($STRING$STRING)$STRING", "$BOTTOM_SHEET->x3()V")
+        click.addInstructionsWithLabels(
+            0,
+            """
+                invoke-static { p0, p1 }, $PROFILE_SEARCH->onProfileItem($SELECTION_SHEET$SELECTION_ITEM)Z
+                move-result v0
+                if-eqz v0, :sync
+                invoke-virtual { p0 }, $BOTTOM_SHEET->x3()V
+                return-void
+            """,
+            ExternalLabel("sync", click.implementation!!.instructions.first()),
         )
     }
 }

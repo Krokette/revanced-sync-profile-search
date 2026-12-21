@@ -35,6 +35,15 @@ public final class ProfileSearchTest {
 
         check("query", ProfileSearch.query("example_user"), "u/example_user");
 
+        // The "Profile" sheet's argument: the user name of the profile.
+        check("sheet user", ProfileSearch.searchFor("example_user"), ProfileSearch.query("example_user"));
+        check("sheet user trimmed", ProfileSearch.searchFor(" Some_User-1 "), ProfileSearch.query("Some_User-1"));
+        check("sheet no user", ProfileSearch.searchFor(null), null);
+        check("sheet empty user", ProfileSearch.searchFor(""), null);
+        check("sheet odd user", ProfileSearch.searchFor("bad name"), null);
+        check("sheet injection", ProfileSearch.searchFor("a&sort=new"), null);
+        check("sheet listing, not a name", ProfileSearch.searchFor("user###Overview###example_user###null"), null);
+
         // Only posts from the user's own page, while their karma says there is much more.
         check("own page only, karma elsewhere",
                 ProfileSearch.onlyOwnPage("example_user", subs("u_example_user", "U_Example_User"), 40, 7500), true);

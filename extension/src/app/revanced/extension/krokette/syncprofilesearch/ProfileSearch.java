@@ -15,12 +15,12 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Offers a search of author:USER when a Reddit profile hides its posts.
+ * Offers a search of u/USER when a Reddit profile hides its posts.
  *
  * <p>Since June 2025, Reddit lets people hide their posts and comments from their profile ("Curate your profile"),
  * for every community or only some. /user/NAME/submitted then returns nothing, or only the posts made on the user's
  * own page (subreddit u_NAME), and Sync shows "This user has no posts". The posts are still in their communities,
- * and a search of author:NAME finds them.
+ * and a search of u/NAME finds them.
  *
  * <p>Two cases, both on the Overview and Submitted tabs of a profile:
  * <ul>
@@ -83,9 +83,12 @@ public final class ProfileSearch {
         return m.matches() ? m.group(1) : null;
     }
 
-    /** What Sync searches for: Reddit's own syntax for the posts of one author. */
+    /**
+     * What Sync searches for. A search of u/NAME finds the posts a profile hides; author:NAME, Reddit's old search
+     * syntax, found nothing when tried in Sync on 21-12-2026.
+     */
     static String query(String user) {
-        return "author:" + user;
+        return "u/" + user;
     }
 
     /**

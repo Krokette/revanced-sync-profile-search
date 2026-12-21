@@ -78,7 +78,7 @@ private fun requireReferences(method: Method, vararg expected: String) {
 val searchHiddenProfilePostsPatch = bytecodePatch(
     name = "Search hidden profile posts",
     description = "When a profile shows no posts, or only posts on the user's own page while their karma says " +
-        "there are many more, offers a Search button that finds their posts with author:<user>. Reddit lets " +
+        "there are many more, offers a Search button that finds their posts with a search of u/<user>. Reddit lets " +
         "people hide their posts from their profile; search still finds them.",
 ) {
     compatibleWith(SYNC_PACKAGE(SYNC_VERSION))

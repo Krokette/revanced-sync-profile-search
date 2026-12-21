@@ -7,7 +7,7 @@ A [ReVanced](https://revanced.app) patch for **Sync for Reddit v23.06.30-13:39**
 
 | Patch | What it does |
 |---|---|
-| **Search hidden profile posts** | When a profile shows "This user has no posts", or only posts on the user's own page while their karma says there are many more, Sync offers a **Search** button that finds their posts with `author:<user>` |
+| **Search hidden profile posts** | When a profile shows "This user has no posts", or only posts on the user's own page while their karma says there are many more, Sync offers a **Search** button that finds their posts with a search of `u/<user>` |
 
 It works next to the official ReVanced patches and the other Sync bundles
 ([Sync fixes](https://github.com/Krokette/revanced-sync-fixes),
@@ -48,7 +48,7 @@ on the **Overview** and **Submitted** tabs of a profile:
   "u/<user>'s other posts may be hidden from this profile" for 10 seconds, with the same **Search** button. Once per
   profile screen.
 
-**Search** opens Sync's own search screen for `author:<user>`, across all of Reddit.
+**Search** opens Sync's own search screen for `u/<user>`, across all of Reddit.
 
 ## Build
 

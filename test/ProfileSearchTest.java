@@ -33,7 +33,7 @@ public final class ProfileSearchTest {
         check("empty name", ProfileSearch.userName("user###Overview######null"), null);
         check("null", ProfileSearch.userName(null), null);
 
-        check("query", ProfileSearch.query("example_user"), "author:example_user");
+        check("query", ProfileSearch.query("example_user"), "u/example_user");
 
         // Only posts from the user's own page, while their karma says there is much more.
         check("own page only, karma elsewhere",

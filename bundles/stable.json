@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-21T19:58:28",
+  "created_at": "2026-12-22T12:03:43",
   "description": "Searches all of Reddit for u/<user> from a profile in Sync for Reddit v23.06.30-13:39 (free version), which finds the posts a profile hides.\n\n- **Search hidden profile posts**: \"This user has no posts\" gets a Search button that finds the user's posts.\n- **Search posts from profiles**: the Profile sheet of every profile gets a \"Search posts on Reddit\" row.",
-  "download_url": "https://github.com/Krokette/revanced-sync-profile-search/releases/download/v1.1.0/patches.rvp",
+  "download_url": "https://github.com/Krokette/revanced-sync-profile-search/releases/download/v1.1.1/patches.rvp",
   "signature_download_url": "N/A",
-  "version": "v1.1.0"
+  "version": "v1.1.1"
 }

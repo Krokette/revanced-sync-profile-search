@@ -61,8 +61,11 @@ public final class ProfileSearch {
 
     /** The row added to Sync's "Profile" sheet. */
     static final String PROFILE_ITEM = "Search posts on Reddit";
-    /** drawable/outline_person_search_24, next to the outline icons of the sheet's other rows. */
-    static final int PROFILE_ITEM_ICON = 0x7f0805c7;
+    /**
+     * drawable/account_search_outline, an icon Sync uses itself. Most of the drawables Sync doesn't use are empty in
+     * the APK (&lt;x/&gt;, left by the resource shrinker) and crash the app when shown: test/check-apk.sh checks this one.
+     */
+    static final int PROFILE_ITEM_ICON = 0x7f0800f1;
 
     /** A Reddit user name, as the "Profile" sheet gets it from the profile's listing. */
     private static final Pattern USER = Pattern.compile("^[A-Za-z0-9_-]{1,40}$");

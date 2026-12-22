@@ -78,8 +78,14 @@ mv "$OUT/rvp/extensions/classes.dex" "$OUT/rvp/extensions/krokette-syncprofilese
 
 echo "== Tests"
 # The test sits in the extension's package, to reach its package-private helpers.
-javac -nowarn -cp "$OUT/stubs$SEP$OUT/extension" -d "$OUT/test" test/*.java
-"$JAVA" -cp "$OUT/stubs$SEP$OUT/extension$SEP$OUT/test" app.revanced.extension.krokette.syncprofilesearch.ProfileSearchTest
+# test/fakes holds working stand-ins for some of the stubbed classes; they come first on the class path.
+mkdir -p "$OUT/fakes"
+javac -nowarn -cp "$OUT/stubs" -d "$OUT/fakes" $(find test/fakes -name '*.java')
+javac -nowarn -cp "$OUT/fakes$SEP$OUT/stubs$SEP$OUT/extension" -d "$OUT/test" test/*.java
+for test in ProfileSearchTest ProfileSheetTest; do
+  "$JAVA" -cp "$OUT/fakes$SEP$OUT/stubs$SEP$OUT/extension$SEP$OUT/test" \
+    "app.revanced.extension.krokette.syncprofilesearch.$test"
+done
 
 echo "== Patches"
 # The patcher was built with a pre-release Kotlin; its API is the one the official patches use.

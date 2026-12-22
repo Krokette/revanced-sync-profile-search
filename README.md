@@ -65,6 +65,9 @@ Needs a JDK 17 or newer and curl. It downloads the pinned compilers into `.tools
 tests and writes `build/patches.rvp`. The extension compiles against stubs of the Android and Sync classes it calls
 (`extension/stubs`), which are never packaged.
 
+With the original Sync APK at hand, also run `test/check-apk.sh sync.apk`: it checks that every icon and text the patches
+use really is in the app. Sync's APK keeps the names of many icons whose files are empty, and showing one crashes the app.
+
 ## License
 
 GPL-3.0, like the ReVanced patcher it builds on. See [LICENSE](LICENSE).
